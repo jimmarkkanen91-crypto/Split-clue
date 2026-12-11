@@ -2,14 +2,16 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from './events.js';
+import { RoomManager } from './rooms.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
 
 const app = express();
+const rooms = new RoomManager();
 
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', uptime: Math.round(process.uptime()) });
+  res.json({ status: 'ok', uptime: Math.round(process.uptime()), rooms: rooms.roomCount });
 });
 
 const httpServer = createServer(app);
@@ -20,18 +22,49 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: { origin: CLIENT_ORIGIN },
 });
 
-function broadcastPlayerCount() {
-  io.emit('server:playerCount', io.of('/').sockets.size);
-}
-
 io.on('connection', (socket) => {
-  broadcastPlayerCount();
+  // Payloads come from the network, so every handler treats them as untrusted.
 
   socket.on('client:ping', (ack) => {
     if (typeof ack === 'function') ack(Date.now());
   });
 
-  socket.on('disconnect', broadcastPlayerCount);
+  socket.on('room:create', (payload, ack) => {
+    if (typeof ack !== 'function') return;
+
+    const result = rooms.createRoom(socket.id, payload?.nickname);
+    if (!result.ok) return ack(result);
+
+    socket.join(result.data.code);
+    ack({ ok: true, data: { room: result.data, playerId: socket.id } });
+  });
+
+  socket.on('room:join', (payload, ack) => {
+    if (typeof ack !== 'function') return;
+
+    const result = rooms.joinRoom(socket.id, payload?.code, payload?.nickname);
+    if (!result.ok) return ack(result);
+
+    socket.join(result.data.code);
+    ack({ ok: true, data: { room: result.data, playerId: socket.id } });
+    socket.to(result.data.code).emit('room:state', result.data);
+  });
+
+  socket.on('player:ready', (payload) => {
+    const room = rooms.setReady(socket.id, payload?.ready);
+    if (room) io.to(room.code).emit('room:state', room);
+  });
+
+  const leaveRoom = () => {
+    const left = rooms.leave(socket.id);
+    if (!left) return;
+    socket.leave(left.code);
+    if (left.room) io.to(left.code).emit('room:state', left.room);
+  };
+
+  socket.on('room:leave', leaveRoom);
+  // Reconnecting into the same room is handled in sprint 2. For now a lost connection means leaving.
+  socket.on('disconnect', leaveRoom);
 });
 
 httpServer.listen(PORT, () => {

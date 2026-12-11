@@ -1,63 +1,81 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { JoinedRoom, RoomState } from '../../server/src/events';
 import { socket } from './socket';
-
-type Status = 'connecting' | 'connected' | 'disconnected';
-
-const statusText: Record<Status, string> = {
-  connecting: 'Connecting to server…',
-  connected: 'Connected',
-  disconnected: 'Disconnected',
-};
+import { ConnectionStatus, type Status } from './components/ConnectionStatus';
+import { HomeView } from './components/HomeView';
+import { LobbyView } from './components/LobbyView';
 
 export default function App() {
   const [status, setStatus] = useState<Status>('connecting');
-  const [playerCount, setPlayerCount] = useState(0);
-  const [latency, setLatency] = useState<number | null>(null);
+  const [session, setSession] = useState<JoinedRoom | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Lets the socket handlers read the latest value without re-subscribing.
+  const inRoomRef = useRef(false);
+
+  useEffect(() => {
+    inRoomRef.current = session !== null;
+  }, [session]);
 
   useEffect(() => {
     const onConnect = () => setStatus('connected');
-    const onDisconnect = () => setStatus('disconnected');
+
+    const onDisconnect = () => {
+      setStatus('disconnected');
+      // The server removes players on disconnect. Rejoining the same room comes in sprint 2.
+      if (inRoomRef.current) setNotice('You lost the connection and left the room.');
+      setSession(null);
+    };
+
+    const onRoomState = (room: RoomState) => {
+      setSession((current) =>
+        current && current.room.code === room.code ? { ...current, room } : current,
+      );
+    };
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
-    socket.on('server:playerCount', setPlayerCount);
+    socket.on('room:state', onRoomState);
     socket.connect();
 
     return () => {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
-      socket.off('server:playerCount', setPlayerCount);
+      socket.off('room:state', onRoomState);
       socket.disconnect();
     };
   }, []);
 
-  function measureLatency() {
-    const sentAt = Date.now();
-    socket.emit('client:ping', () => setLatency(Date.now() - sentAt));
+  function handleJoined(joined: JoinedRoom) {
+    setNotice(null);
+    setSession(joined);
+  }
+
+  function leaveRoom() {
+    socket.emit('room:leave');
+    setSession(null);
+    setNotice('You left the room.');
   }
 
   return (
-    <main className="container">
-      <h1>Split Clue</h1>
-      <p>Real-time connection check (Sprint 1).</p>
+    <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <main id="main" className="container">
+        <h1>Split Clue</h1>
+        <ConnectionStatus status={status} />
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
 
-      {/* Status is shown with text and an icon, never colour alone. */}
-      <section aria-labelledby="status-heading" className="card">
-        <h2 id="status-heading">Server status</h2>
-        <p role="status" aria-live="polite" className={`status status--${status}`}>
-          <span aria-hidden="true" className="status__icon">
-            {status === 'connected' ? '✔' : status === 'connecting' ? '…' : '✖'}
-          </span>
-          {statusText[status]}
-        </p>
-        <p>
-          Connected browsers: <strong>{playerCount}</strong>
-        </p>
-        <button type="button" onClick={measureLatency} disabled={status !== 'connected'}>
-          Measure latency
-        </button>
-        {latency !== null && <p aria-live="polite">Round trip: {latency} ms</p>}
-      </section>
-    </main>
+        {session ? (
+          <LobbyView room={session.room} playerId={session.playerId} onLeave={leaveRoom} />
+        ) : (
+          <HomeView connected={status === 'connected'} onJoined={handleJoined} />
+        )}
+      </main>
+    </>
   );
 }
