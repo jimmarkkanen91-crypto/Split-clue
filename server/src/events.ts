@@ -35,10 +35,7 @@ export interface ServerToClientEvents {
 
 export interface ClientToServerEvents {
   'client:ping': (ack: (serverTime: number) => void) => void;
-  'room:create': (
-    payload: { nickname: string },
-    ack: (result: Result<JoinedRoom>) => void,
-  ) => void;
+  'room:create': (payload: { nickname: string }, ack: (result: Result<JoinedRoom>) => void) => void;
   'room:join': (
     payload: { code: string; nickname: string },
     ack: (result: Result<JoinedRoom>) => void,

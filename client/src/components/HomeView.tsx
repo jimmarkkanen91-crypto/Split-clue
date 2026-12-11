@@ -54,9 +54,7 @@ export function HomeView({ connected, onJoined }: Props) {
     if (!validNickname()) return;
 
     setPending(true);
-    socket
-      .timeout(ACK_TIMEOUT_MS)
-      .emit('room:create', { nickname: nickname.trim() }, handleResult);
+    socket.timeout(ACK_TIMEOUT_MS).emit('room:create', { nickname: nickname.trim() }, handleResult);
   }
 
   function joinRoom(event: FormEvent) {
