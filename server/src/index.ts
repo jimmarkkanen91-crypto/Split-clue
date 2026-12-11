@@ -3,15 +3,24 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from './events.js';
 import { RoomManager } from './rooms.js';
+import { allPacks } from './quiz/packs/index.js';
+import { InMemoryQuizRepository } from './quiz/repository.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
 
 const app = express();
 const rooms = new RoomManager();
+// Throws at startup if any quiz content is invalid.
+const quizzes = new InMemoryQuizRepository(allPacks);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', uptime: Math.round(process.uptime()), rooms: rooms.roomCount });
+});
+
+// Only summaries: answers and fragments never leave the server through this endpoint.
+app.get('/api/packs', async (_req, res) => {
+  res.json(await quizzes.listPacks());
 });
 
 const httpServer = createServer(app);

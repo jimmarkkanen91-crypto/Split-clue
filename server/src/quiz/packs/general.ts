@@ -1,0 +1,93 @@
+import type { QuizPack } from '../types.js';
+
+export const generalPack: QuizPack = {
+  id: 'general',
+  title: 'General knowledge',
+  description: 'A mix of places, animals, space and everyday things. Good for a first game.',
+  questions: [
+    {
+      id: 'paris',
+      prompt: 'Which city is this?',
+      answer: 'Paris',
+      alternatives: [],
+      fragments: [
+        'It is a capital city.',
+        'It lies on the river Seine.',
+        'It hosted the Summer Olympics in 2024.',
+        'It has a famous iron tower built in 1889.',
+        'Its nickname is the City of Light.',
+        'The Louvre museum is here.',
+      ],
+    },
+    {
+      id: 'penguin',
+      prompt: 'Which animal is this?',
+      answer: 'Penguin',
+      alternatives: [],
+      fragments: [
+        'It is a bird.',
+        'It cannot fly.',
+        'It is an excellent swimmer.',
+        'Most species live in the Southern Hemisphere.',
+        'It is often black and white.',
+        'The emperor species is the largest.',
+      ],
+    },
+    {
+      id: 'mars',
+      prompt: 'Which planet is this?',
+      answer: 'Mars',
+      alternatives: [],
+      fragments: [
+        'It is the fourth planet from the Sun.',
+        'It has two small moons.',
+        'Its surface looks red.',
+        'It has the tallest volcano in the solar system.',
+        'Several rovers have explored it.',
+        'It is named after a Roman god of war.',
+      ],
+    },
+    {
+      id: 'telephone',
+      prompt: 'Which invention is this?',
+      answer: 'Telephone',
+      alternatives: ['Phone'],
+      fragments: [
+        'It was patented in 1876.',
+        'Alexander Graham Bell is linked to it.',
+        'It turns sound into electrical signals.',
+        'Early versions were fixed to the wall.',
+        'Today most people carry one in their pocket.',
+        'You use it to talk to someone far away.',
+      ],
+    },
+    {
+      id: 'ice-hockey',
+      prompt: 'Which sport is this?',
+      answer: 'Ice hockey',
+      alternatives: ['Hockey'],
+      fragments: [
+        'It is played on ice.',
+        'Each team has six players in play at once.',
+        'Players use sticks.',
+        'There is no ball, a puck is used instead.',
+        'Sweden and Finland are strong nations in it.',
+        'A game has three periods.',
+      ],
+    },
+    {
+      id: 'banana',
+      prompt: 'Which fruit is this?',
+      answer: 'Banana',
+      alternatives: [],
+      fragments: [
+        'It is a fruit.',
+        'It grows in large bunches.',
+        'It is yellow when ripe.',
+        'You peel it before eating it.',
+        'It is rich in potassium.',
+        'It is curved.',
+      ],
+    },
+  ],
+};

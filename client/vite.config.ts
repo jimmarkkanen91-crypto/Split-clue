@@ -11,6 +11,7 @@ export default defineConfig({
     proxy: {
       '/socket.io': { target: SERVER_URL, ws: true },
       '/health': SERVER_URL,
+      '/api': SERVER_URL,
     },
   },
 });
