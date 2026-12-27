@@ -37,13 +37,15 @@ enough for development and is what the tests and CI use.
 
 ## Database (PostgreSQL)
 
-1. Create a free database on [Neon](https://neon.tech) and copy the **direct** connection string
-   (not the pooled one).
-2. Copy `server/.env.example` to `server/.env` and paste the connection string as `DATABASE_URL`.
-3. Create the tables and load the quiz packs:
+The database is a free PostgreSQL project on [Neon](https://neon.tech).
+
+1. In the `server` folder, run `neon init` to link the Neon project. It writes `DATABASE_URL`
+   (pooled, used by the server) and `DATABASE_URL_UNPOOLED` (direct, used by migrations) to
+   `server/.env.local`. You can also fill in `server/.env` by hand from `server/.env.example`.
+2. Create the tables and load the quiz packs:
 
 ```bash
-npm run db:migrate   # first time: creates the tables and a migration named after your input
+npm run db:migrate   # applies migrations, and creates a new one when the schema has changed
 npm run db:seed      # copies the packs in server/src/quiz/packs into the database
 ```
 
@@ -62,6 +64,20 @@ A player who reloads the page or loses the connection keeps their place for 60 s
 
 Opening the same session in a second tab moves the player there and closes the first tab's
 connection.
+
+## Deployment (Render)
+
+The app runs as one web service on [Render](https://render.com). The server delivers the built
+client, so client and server share one address and no CORS setup is needed. `render.yaml`
+describes the service.
+
+1. In Render, choose **New > Blueprint** and connect this GitHub repository.
+2. Fill in `DATABASE_URL` and `DATABASE_URL_UNPOOLED` with the values from `server/.env.local`.
+3. Every push to `main` builds the app, applies new database migrations and restarts the
+   service. Render checks `/health` before it sends traffic to a new version.
+
+The free plan stops the service after 15 minutes without visitors. The next visit then takes
+about a minute, and rooms that were open are gone, because they live in memory.
 
 ## Scripts
 

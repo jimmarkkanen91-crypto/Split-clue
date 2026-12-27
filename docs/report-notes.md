@@ -1,0 +1,37 @@
+# Notes for the final report
+
+Collected during the project, so the final report can describe what changed compared with the
+project plan, and why. Add to this file as the project goes on.
+
+## Deviations from the project plan
+
+### Team answer: the first answer counts
+
+- **Plan:** "Team answer logic (shared answer, host confirms or majority)".
+- **Built:** the first answer that any player sends counts for the whole team and ends the round.
+- **Why:** the team talks the answer through before anyone sends it, so a vote or a host
+  confirmation adds a step without adding much. It also keeps the round flow simple to follow
+  with a screen reader. A vote could be added later if user tests show that players send answers
+  before the team agrees.
+
+### Hosting: one service on Render instead of Vercel plus Render
+
+- **Plan:** frontend on Vercel or Netlify, backend on Render or Railway.
+- **Built:** one web service on Render. The Express server also delivers the built React client.
+- **Why:** client and server share one address, so there is no CORS setup and no separate
+  server URL in the client. Only one hosting account and one deploy to manage.
+- **Trade-off:** the free plan stops the service after 15 minutes without visitors. The first
+  visit after that takes about a minute, and open rooms are lost because they live in memory.
+  Static files are served by Node instead of a CDN, which is fine at this scale.
+
+## Known limitations (worth discussing in the report)
+
+- **Rooms live in memory.** A server restart or a deploy ends all running games. Saved results
+  in the database are not affected.
+- **Host offline at a result.** If the host loses the connection, nobody can continue to the next
+  round until the host is back, or until 60 seconds have passed and another player becomes host.
+- **Taking a seat back with code and nickname.** Within 60 seconds, anyone who knows the room code
+  and the nickname of an offline player can take that seat. Acceptable for a party game among
+  people who know each other.
+- **Database region.** The Neon database is in London (eu-west-2). The UK is not in the EU, but
+  the EU recognises its data protection as adequate. Only nicknames are stored.

@@ -1,0 +1,23 @@
+# Render Blueprint: one web service that runs the server and delivers the built client.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: split-clue
+    runtime: node
+    plan: free
+    # Closest Render region to the Neon database (London).
+    region: frankfurt
+    branch: main
+    # Dev dependencies (TypeScript, Vite, Prisma CLI) are needed to build.
+    # Migrations run on every deploy. They only apply migrations that are not applied yet.
+    buildCommand: npm ci --include=dev && npm run build && npm run db:deploy -w server
+    startCommand: npm run start -w server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      # Paste the values from server/.env.local in the Render dashboard. Never commit them.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false

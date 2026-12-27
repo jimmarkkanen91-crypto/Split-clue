@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import express from 'express';
+import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { PrismaGameResultStore, PrismaQuizRepository } from './db/prisma.js';
 import { loadEnv } from './env.js';
@@ -15,6 +18,8 @@ loadEnv();
 
 const PORT = Number(process.env.PORT ?? 3001);
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
+// Same relative path from src/ (development) and dist/ (production).
+const CLIENT_DIST = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
 // With a database, quiz content and results live in PostgreSQL. Without one (tests, quick
 // local runs) the server uses the built-in packs and does not save results.
@@ -47,10 +52,25 @@ app.get('/api/packs', async (_req, res) => {
   }
 });
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+// In production the server also delivers the built client, so both share one address.
+// In development the client runs on Vite instead and this folder is usually missing.
+if (existsSync(CLIENT_DIST)) {
+  app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1h' }));
+  app.get('*', (_req, res) => {
+    // index.html must not be cached, so a new deploy reaches everyone straight away.
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(join(CLIENT_DIST, 'index.html'));
+  });
+}
+
 const httpServer = createServer(app);
 
-// CORS only matters when client and server are hosted on different domains (production).
-// In development the Vite proxy makes them same-origin.
+// CORS only matters when the client is served from another address, as in development where
+// it runs on Vite. In production the client is served by this server, so it is same-origin.
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: { origin: CLIENT_ORIGIN },
 });
