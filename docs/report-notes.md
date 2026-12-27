@@ -24,7 +24,20 @@ project plan, and why. Add to this file as the project goes on.
   visit after that takes about a minute, and open rooms are lost because they live in memory.
   Static files are served by Node instead of a CDN, which is fine at this scale.
 
+## User tests
+
+- **Round 1:** the game worked. One finding: during a game the room code was not shown anywhere,
+  so a player who closed the tab could not get back in. Fixed by showing the room code under
+  "Team" during the game, and by letting an offline player take their place back with the same
+  code and nickname.
+- **Round 2:** the full flow worked and no new problems came up.
+- Tasks used in both rounds: A) create a room and invite others, B) play one round, C) join again
+  after closing the tab.
+
 ## Accessibility findings from manual testing
+
+- **Screen reader (NVDA):** round start, time warnings and results were read as intended.
+- **Keyboard:** one problem was found and fixed, described below.
 
 Automated checks (axe) found no problems, but a manual keyboard test did:
 
