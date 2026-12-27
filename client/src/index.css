@@ -214,6 +214,67 @@ input[aria-invalid='true'] {
   padding-left: 1.25rem;
 }
 
+/* Big screen: wider and larger text, so it can be read from the back of a classroom. */
+.container--screen {
+  max-width: 76rem;
+  font-size: clamp(1.125rem, 1.4vw, 1.75rem);
+}
+
+.screen-grid {
+  display: grid;
+  gap: var(--space);
+}
+
+@media (min-width: 60rem) {
+  .screen-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+.screen-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+}
+
+.screen-steps {
+  padding-left: 1.5rem;
+  margin: 0 0 var(--space);
+}
+
+.screen-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  margin: 0;
+}
+
+.qr {
+  width: 14rem;
+  max-width: 100%;
+  height: auto;
+  background: var(--color-bg);
+}
+
+.screen-prompt {
+  font-size: clamp(2rem, 3.5vw, 3.5rem);
+  font-weight: 700;
+  margin: 0 0 var(--space);
+  overflow-wrap: anywhere;
+}
+
+.screen-answer {
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  font-weight: 700;
+}
+
+.screen-option {
+  margin-top: var(--space);
+}
+
 .settings {
   margin: var(--space) 0;
   padding-top: var(--space);

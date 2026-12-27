@@ -19,6 +19,20 @@ or a computer. You can sit in the same room or talk on a video call.
      time it needs.
 4. When everyone is ready, choose **Start game**.
 
+## Start a game on a big screen (classroom)
+
+Use this when a teacher shows the game on a projector and everyone else plays on a phone.
+
+1. On the computer connected to the projector, choose **Create a room for a big screen**. No
+   nickname is needed: the screen runs the game but does not play.
+2. The screen shows the room code in large letters and a QR code. Players scan the QR code, which
+   opens the game with the room code already filled in, then write a nickname and join.
+3. Choose the settings on the screen. When every player is ready, choose **Start game**.
+4. During the game the screen shows the question, the timer, the team list and the results, but
+   **never the clues**. The screen moves the game on with **Next round**.
+5. If the screen is closed for good, the room goes on as a normal room and the first player
+   becomes host.
+
 ## Join a game (player)
 
 1. Write a nickname and the room code, then choose **Join room**.

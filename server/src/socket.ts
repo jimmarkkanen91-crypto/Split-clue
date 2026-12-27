@@ -198,6 +198,29 @@ export function registerSocketHandlers(
       });
     });
 
+    socket.on('screen:create', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (playerOf()) return ack(fail('ALREADY_IN_ROOM'));
+
+      const screenId = randomUUID();
+      const result = rooms.createScreenRoom(screenId);
+      if (!result.ok) return ack(result);
+
+      // The screen joins the room channel, so it gets room and game state like everyone else.
+      // Clues go to each player's own channel, so the screen never receives any.
+      bind(socket, screenId, result.data.code);
+      ack({
+        ok: true,
+        data: {
+          room: result.data,
+          playerId: screenId,
+          token: sessions.create(screenId),
+          game: null,
+          fragments: null,
+        },
+      });
+    });
+
     socket.on('room:join', (payload, ack) => {
       if (typeof ack !== 'function') return;
       if (playerOf()) return ack(fail('ALREADY_IN_ROOM'));

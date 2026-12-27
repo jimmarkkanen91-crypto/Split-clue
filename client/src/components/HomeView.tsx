@@ -16,9 +16,15 @@ interface Props {
   onJoined: (joined: ResumedSession) => void;
 }
 
+function codeFromUrl(): string {
+  const code = new URLSearchParams(window.location.search).get('code') ?? '';
+  return code.trim().toUpperCase().slice(0, CODE_LENGTH);
+}
+
 export function HomeView({ connected, onJoined }: Props) {
   const [nickname, setNickname] = useState('');
-  const [code, setCode] = useState('');
+  // The QR code on the big screen links to /?code=ABCDE, so the code is already filled in.
+  const [code, setCode] = useState(codeFromUrl);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [pending, setPending] = useState(false);
   const nicknameRef = useRef<HTMLInputElement>(null);
@@ -59,6 +65,14 @@ export function HomeView({ connected, onJoined }: Props) {
 
     setPending(true);
     socket.timeout(ACK_TIMEOUT_MS).emit('room:create', { nickname: nickname.trim() }, handleResult);
+  }
+
+  function createScreenRoom() {
+    setError(null);
+    if (!connected) return showError('OFFLINE');
+
+    setPending(true);
+    socket.timeout(ACK_TIMEOUT_MS).emit('screen:create', handleResult);
   }
 
   function joinRoom(event: FormEvent) {
@@ -143,6 +157,22 @@ export function HomeView({ connected, onJoined }: Props) {
         <button type="button" className="button-secondary" onClick={createRoom} disabled={pending}>
           Create a new room
         </button>
+
+        <div className="screen-option">
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={createScreenRoom}
+            disabled={pending}
+            aria-describedby="screen-option-hint"
+          >
+            Create a room for a big screen
+          </button>
+          <p id="screen-option-hint" className="hint">
+            For a classroom: this screen runs the game and shows the question, but never the clues.
+            Everyone plays on their own phone. No nickname needed.
+          </p>
+        </div>
 
         {formError && (
           <p className="error" role="alert">

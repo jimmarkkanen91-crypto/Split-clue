@@ -19,10 +19,18 @@ interface Player {
   connected: boolean;
 }
 
+/** A big screen in a classroom. It runs the game but does not play and never gets clues. */
+interface Screen {
+  id: string;
+  connected: boolean;
+}
+
 interface Room {
   code: string;
   hostId: string;
   players: Map<string, Player>;
+  /** Set in rooms created for a big screen. The screen is then the host. */
+  screen: Screen | null;
   inGame: boolean;
   settings: GameSettings;
 }
@@ -68,17 +76,16 @@ export class RoomManager {
     const nickname = normalizeNickname(rawNickname);
     if (!nickname) return fail('INVALID_NICKNAME');
 
-    const room: Room = {
-      code: this.generateCode(),
-      hostId: playerId,
-      players: new Map(),
-      inGame: false,
-      settings: { ...DEFAULT_SETTINGS },
-    };
+    const room = this.newRoom(playerId, null);
     room.players.set(playerId, { id: playerId, nickname, ready: false, connected: true });
+    return ok(toState(room));
+  }
 
-    this.rooms.set(room.code, room);
-    this.roomByPlayer.set(playerId, room.code);
+  /** A room run by a big screen. Every person in the room is a player on their own device. */
+  createScreenRoom(screenId: string): Result<RoomState> {
+    if (this.roomByPlayer.has(screenId)) return fail('ALREADY_IN_ROOM');
+
+    const room = this.newRoom(screenId, { id: screenId, connected: true });
     return ok(toState(room));
   }
 
@@ -107,24 +114,29 @@ export class RoomManager {
     return ok(toState(room));
   }
 
-  /** Removes the player. Hands the host role to the next player, or closes an empty room. */
-  leave(playerId: string): LeaveResult | null {
-    const code = this.roomByPlayer.get(playerId);
+  /**
+   * Removes a player or the screen. Hands the host role to the next player, or closes the room
+   * when nobody is left. If the screen goes, the room goes on as a normal room.
+   */
+  leave(memberId: string): LeaveResult | null {
+    const code = this.roomByPlayer.get(memberId);
     if (!code) return null;
-    this.roomByPlayer.delete(playerId);
+    this.roomByPlayer.delete(memberId);
 
     const room = this.rooms.get(code);
     if (!room) return null;
-    room.players.delete(playerId);
+    room.players.delete(memberId);
+    if (room.screen?.id === memberId) room.screen = null;
 
-    if (room.players.size === 0) {
+    if (room.players.size === 0 && !room.screen) {
       this.rooms.delete(code);
       return { code, room: null };
     }
 
-    if (room.hostId === playerId) {
-      // Map keeps insertion order, so the longest-waiting player becomes host.
-      room.hostId = room.players.keys().next().value as string;
+    if (room.hostId === memberId) {
+      // Map keeps insertion order, so the longest-waiting player becomes host. An empty
+      // screen room keeps the screen as host.
+      room.hostId = room.screen?.id ?? (room.players.keys().next().value as string);
     }
     return { code, room: toState(room) };
   }
@@ -185,13 +197,15 @@ export class RoomManager {
     return match?.id ?? null;
   }
 
-  /** Marks a player as online or offline. Offline players keep their place and nickname. */
-  setConnected(playerId: string, connected: boolean): RoomState | null {
-    const room = this.getRoomOf(playerId);
-    const player = room?.players.get(playerId);
-    if (!room || !player) return null;
+  /** Marks a player or the screen as online or offline. Offline members keep their place. */
+  setConnected(memberId: string, connected: boolean): RoomState | null {
+    const room = this.getRoomOf(memberId);
+    if (!room) return null;
 
-    player.connected = connected;
+    const member = room.screen?.id === memberId ? room.screen : room.players.get(memberId);
+    if (!member) return null;
+
+    member.connected = connected;
     return toState(room);
   }
 
@@ -228,6 +242,20 @@ export class RoomManager {
     return code ? this.rooms.get(code) : undefined;
   }
 
+  private newRoom(hostId: string, screen: Screen | null): Room {
+    const room: Room = {
+      code: this.generateCode(),
+      hostId,
+      players: new Map(),
+      screen,
+      inGame: false,
+      settings: { ...DEFAULT_SETTINGS },
+    };
+    this.rooms.set(room.code, room);
+    this.roomByPlayer.set(hostId, room.code);
+    return room;
+  }
+
   private generateCode(): string {
     for (let attempt = 0; attempt < 100; attempt++) {
       let code = '';
@@ -246,6 +274,7 @@ function toState(room: Room): RoomState {
     maxPlayers: MAX_PLAYERS,
     inGame: room.inGame,
     settings: { ...room.settings },
+    screen: room.screen ? { id: room.screen.id, connected: room.screen.connected } : null,
     players: [...room.players.values()].map((player) => ({
       id: player.id,
       nickname: player.nickname,

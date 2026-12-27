@@ -14,6 +14,7 @@ import { GameView } from './components/GameView';
 import { HomeView } from './components/HomeView';
 import { HowToPlay } from './components/HowToPlay';
 import { LobbyView } from './components/LobbyView';
+import { ScreenView } from './components/ScreenView';
 
 interface Session {
   room: RoomState;
@@ -145,9 +146,19 @@ export default function App() {
   }
 
   const isHost = session?.room.players.some((p) => p.id === session.playerId && p.isHost) ?? false;
+  const isScreen = session !== null && session.room.screen?.id === session.playerId;
 
   let view;
-  if (!session) {
+  if (session && isScreen) {
+    view = (
+      <ScreenView
+        room={session.room}
+        game={game?.state ?? null}
+        deadline={game?.deadline ?? null}
+        onLeave={leaveRoom}
+      />
+    );
+  } else if (!session) {
     view = resuming ? (
       <p className="card" role="status">
         Getting you back into the room…
@@ -180,7 +191,7 @@ export default function App() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <main id="main" className="container">
+      <main id="main" className={isScreen ? 'container container--screen' : 'container'}>
         <h1>Split Clue</h1>
         <ConnectionStatus status={status} />
         {notice && (

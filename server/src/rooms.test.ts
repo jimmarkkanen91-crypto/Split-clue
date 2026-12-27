@@ -439,6 +439,125 @@ describe('RoomManager settings', () => {
   });
 });
 
+describe('RoomManager screen rooms', () => {
+  function screenRoomWithPlayers() {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createScreenRoom('screen'));
+    rooms.joinRoom('p1', code, 'Sara');
+    rooms.joinRoom('p2', code, 'Omar');
+    return { rooms, code };
+  }
+
+  it('creates a room where the screen is host but not a player', () => {
+    const rooms = new RoomManager();
+
+    const room = expectOk(rooms.createScreenRoom('screen'));
+
+    expect(room.screen).toEqual({ id: 'screen', connected: true });
+    expect(room.players).toEqual([]);
+    expect(rooms.isHost('screen')).toBe(true);
+  });
+
+  it('has no screen in a normal room', () => {
+    const rooms = new RoomManager();
+
+    expect(expectOk(rooms.createRoom('host', 'Sara')).screen).toBeNull();
+  });
+
+  it('makes no player host when a screen runs the room', () => {
+    const { rooms, code } = screenRoomWithPlayers();
+
+    const room = expectOk(rooms.joinRoom('p3', code, 'Linnea'));
+
+    expect(room.players.every((player) => !player.isHost)).toBe(true);
+    expect(rooms.isHost('p1')).toBe(false);
+  });
+
+  it('lets only the screen start, and counts only players', () => {
+    const { rooms } = screenRoomWithPlayers();
+    rooms.setReady('p1', true);
+    rooms.setReady('p2', true);
+
+    expect(expectError(rooms.checkCanStart('p1'))).toBe('NOT_HOST');
+    expect(rooms.checkCanStart('screen').ok).toBe(true);
+  });
+
+  it('needs two players even though the screen is in the room', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createScreenRoom('screen'));
+    rooms.joinRoom('p1', code, 'Sara');
+    rooms.setReady('p1', true);
+
+    expect(expectError(rooms.checkCanStart('screen'))).toBe('NOT_ENOUGH_PLAYERS');
+  });
+
+  it('lets only the screen change the settings', () => {
+    const { rooms } = screenRoomWithPlayers();
+    const custom = { packId: 'general', rounds: 3, roundSeconds: null };
+
+    expect(expectError(rooms.setSettings('p1', custom))).toBe('NOT_HOST');
+    expect(expectOk(rooms.setSettings('screen', custom)).settings).toEqual(custom);
+  });
+
+  it('cannot mark the screen as ready, because it does not play', () => {
+    const { rooms } = screenRoomWithPlayers();
+
+    expect(rooms.setReady('screen', true)).toBeNull();
+  });
+
+  it('marks the screen offline and online again', () => {
+    const { rooms } = screenRoomWithPlayers();
+
+    expect(rooms.setConnected('screen', false)?.screen).toEqual({ id: 'screen', connected: false });
+    expect(rooms.setConnected('screen', true)?.screen).toEqual({ id: 'screen', connected: true });
+  });
+
+  it('keeps an empty screen room open when all players leave', () => {
+    const { rooms, code } = screenRoomWithPlayers();
+    rooms.leave('p1');
+
+    const left = rooms.leave('p2');
+
+    expect(left?.room?.players).toEqual([]);
+    expect(rooms.isHost('screen')).toBe(true);
+    expect(rooms.joinRoom('p3', code, 'Linnea').ok).toBe(true);
+  });
+
+  it('turns into a normal room with a player as host when the screen leaves', () => {
+    const { rooms } = screenRoomWithPlayers();
+
+    const left = rooms.leave('screen');
+
+    expect(left?.room?.screen).toBeNull();
+    expect(left?.room?.players.map((p) => [p.nickname, p.isHost])).toEqual([
+      ['Sara', true],
+      ['Omar', false],
+    ]);
+  });
+
+  it('closes the room when the screen leaves and no players are left', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createScreenRoom('screen'));
+
+    expect(rooms.leave('screen')).toEqual({ code, room: null });
+    expect(rooms.roomCount).toBe(0);
+  });
+
+  it('never lets a player take the screen place back by code and nickname', () => {
+    const { rooms, code } = screenRoomWithPlayers();
+    rooms.setConnected('screen', false);
+
+    expect(rooms.findOfflinePlayer(code, 'screen')).toBeNull();
+  });
+
+  it('rejects a screen that is already in a room', () => {
+    const rooms = new RoomManager();
+    rooms.createScreenRoom('screen');
+
+    expect(expectError(rooms.createScreenRoom('screen'))).toBe('ALREADY_IN_ROOM');
+  });
+});
+
 describe('RoomManager.findOfflinePlayer', () => {
   function roomWithOfflineOmar() {
     const rooms = new RoomManager();

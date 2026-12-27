@@ -70,6 +70,23 @@ Automated checks (axe) found no problems, but a manual keyboard test did:
 - `npm audit fix --force` was **not** used, because it installs those major versions without
   review.
 
+## Extra scope: big screen mode
+
+- **Not in the plan.** Added at the end, after the planned work was done, because the core game
+  turned out smaller than six weeks of work. It was first suggested in sprint 1 and postponed.
+- **What it is:** a teacher creates a room for a big screen. The screen shows the room code and a
+  QR code, runs the game and shows the question, timer and results. Everyone plays on their own
+  phone. The screen never gets the clues, so it can be shown on a projector.
+- **Why it fits:** it serves the persona Sara (primary school teacher) directly, and it needs no
+  accounts.
+- **Technical point:** the server already sent clues only to each player's own channel. The
+  screen joins the room channel but is not a game player, so it never receives clues. An
+  end-to-end test checks that no clue text ever appears on the screen.
+- **Tests added:** 13 unit tests for screen rooms (host rules, counting players, the screen
+  leaving) and one end-to-end test with a screen and two players, including axe checks.
+- **New dependency:** `qrcode` (MIT) for the QR code. Production audit is still 0
+  vulnerabilities.
+
 ## Wireframes: drawn after the build
 
 - **Plan:** "Wireframes and design tokens in Figma" in sprint 1, before building the views.

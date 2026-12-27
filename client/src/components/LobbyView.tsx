@@ -33,9 +33,9 @@ export function LobbyView({ room, playerId, onLeave }: Props) {
   if (room.players.length < MIN_PLAYERS) {
     waitingText = `Waiting for more players (at least ${MIN_PLAYERS}).`;
   } else if (everyoneReady) {
-    waitingText = me?.isHost
-      ? 'Everyone is ready. You can start the game.'
-      : 'Everyone is ready. Waiting for the host to start.';
+    if (me?.isHost) waitingText = 'Everyone is ready. You can start the game.';
+    else if (room.screen) waitingText = 'Everyone is ready. Waiting for the big screen to start.';
+    else waitingText = 'Everyone is ready. Waiting for the host to start.';
   } else {
     waitingText = `${readyCount} of ${room.players.length} players ready.`;
   }

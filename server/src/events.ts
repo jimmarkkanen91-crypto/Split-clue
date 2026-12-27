@@ -57,6 +57,11 @@ export interface RoomState {
   maxPlayers: number;
   inGame: boolean;
   settings: GameSettings;
+  /**
+   * Set when the room is run by a big screen. The screen is the host but not a player: it shows
+   * the room code, the question and the results, and never gets any clues.
+   */
+  screen: { id: string; connected: boolean } | null;
 }
 
 export interface JoinedRoom {
@@ -122,6 +127,8 @@ export interface ServerToClientEvents {
 export interface ClientToServerEvents {
   'client:ping': (ack: (serverTime: number) => void) => void;
   'room:create': (payload: { nickname: string }, ack: Ack<ResumedSession>) => void;
+  /** Creates a room run by this device as a big screen. No nickname: the screen does not play. */
+  'screen:create': (ack: Ack<ResumedSession>) => void;
   /** Also lets an offline player take their place back with the same code and nickname. */
   'room:join': (payload: { code: string; nickname: string }, ack: Ack<ResumedSession>) => void;
   'session:resume': (payload: { token: string }, ack: Ack<ResumedSession>) => void;

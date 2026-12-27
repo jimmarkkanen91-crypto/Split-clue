@@ -23,6 +23,7 @@ change on one side that does not match the other fails the TypeScript build.
 | Event            | Payload                 | Ack data         | Who    | What it does                                                                                              |
 | ---------------- | ----------------------- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------- |
 | `room:create`    | `{ nickname }`          | `ResumedSession` | Anyone | Creates a room with a new 5-character code. The creator becomes host.                                     |
+| `screen:create`  | none                    | `ResumedSession` | Anyone | Creates a room run by a big screen. The screen is host but not a player, and never gets clues.            |
 | `room:join`      | `{ code, nickname }`    | `ResumedSession` | Anyone | Joins a room in the lobby. With the nickname of an offline player, takes that place back (also mid-game). |
 | `session:resume` | `{ token }`             | `ResumedSession` | Anyone | Gets back into the room after a reload, with the game state and own clues.                                |
 | `room:leave`     | none                    | none             | Player | Leaves the room for good. The next player becomes host. An empty room is closed.                          |
@@ -72,6 +73,16 @@ sequenceDiagram
     S->>P: game:state (result, correct answer)
     H->>S: game:next
 ```
+
+## Big screen rooms
+
+- `RoomState.screen` is set in rooms created with `screen:create`. The screen is the host: only
+  it can change settings, start the game and move it on. No player is host.
+- The screen is in the room channel, so it gets `room:state` and `game:state`. It is not a game
+  player, so `game:fragments` is never sent to it.
+- The screen is not counted as a player: a game still needs 2 players.
+- The screen reconnects with `session:resume` like a player. If it is gone for good, the room
+  becomes a normal room and the first player becomes host. An empty screen room stays open.
 
 ## Reconnecting
 
