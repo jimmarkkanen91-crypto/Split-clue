@@ -24,6 +24,24 @@ project plan, and why. Add to this file as the project goes on.
   visit after that takes about a minute, and open rooms are lost because they live in memory.
   Static files are served by Node instead of a CDN, which is fine at this scale.
 
+## Dependency security (npm audit)
+
+- **Before:** 23 known vulnerabilities (3 critical, 7 high, 11 moderate, 2 low).
+- **Fixed:** updated to patched versions without changing major versions: `express` 4.22.3,
+  `vite` 5.4.21, `vitest` 2.1.9, `tsx` 4.23.16, `eslint` 9.39.5, `typescript-eslint` 8.77.0 and
+  `@playwright/test` 1.66.1. `npm audit fix` then updated indirect packages such as `ws`.
+- **Result for the running app:** `npm audit --omit=dev` reports **0 vulnerabilities**. That
+  covers everything that runs on Render and reaches players, including the denial-of-service
+  issues in `express`, `body-parser`, `qs`, `path-to-regexp` and `ws`.
+- **Left on purpose:** 7 issues in the development tools `vitest`, `vite` and `tinypool`
+  (3 critical, 4 moderate). They only matter on a developer machine: the critical ones need the
+  Vite dev server to be reachable from the network, or the Vitest UI or API server to be running
+  while you visit a malicious site. This project uses neither. The fixes need new major versions
+  (Vitest 5 and Vite 8), which can change configuration and behaviour, so they are left for a
+  separate update after the course rather than mixed into the last weeks.
+- `npm audit fix --force` was **not** used, because it installs those major versions without
+  review.
+
 ## Known limitations (worth discussing in the report)
 
 - **Rooms live in memory.** A server restart or a deploy ends all running games. Saved results
