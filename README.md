@@ -103,6 +103,12 @@ against the built app and check every view with axe for WCAG 2.2 AA problems. Th
 built-in quiz packs and never the real database. Before the first local run, install the browser
 with `npx playwright install chromium`.
 
+## Documentation
+
+- [User guide](docs/user-guide.md): how to host and play, and what to do if something goes wrong.
+- [Real-time events](docs/events.md): every Socket.IO event, who may send it and the error codes.
+- [Report notes](docs/report-notes.md): deviations from the project plan and known limitations.
+
 ## Planning
 
 Sprint board: https://trello.com/b/wqGS7oLM/split-clue

@@ -12,6 +12,7 @@ import { socket } from './socket';
 import { ConnectionStatus, type Status } from './components/ConnectionStatus';
 import { GameView } from './components/GameView';
 import { HomeView } from './components/HomeView';
+import { HowToPlay } from './components/HowToPlay';
 import { LobbyView } from './components/LobbyView';
 
 interface Session {
@@ -152,7 +153,10 @@ export default function App() {
         Getting you back into the room…
       </p>
     ) : (
-      <HomeView connected={status === 'connected'} onJoined={handleJoined} />
+      <>
+        <HomeView connected={status === 'connected'} onJoined={handleJoined} />
+        <HowToPlay />
+      </>
     );
   } else if (game) {
     view = (

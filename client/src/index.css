@@ -197,6 +197,23 @@ input[aria-invalid='true'] {
   margin-top: var(--space);
 }
 
+.how-to-play {
+  margin-top: var(--space);
+}
+
+.how-to-play summary {
+  font-weight: 600;
+  cursor: pointer;
+  /* Same touch target size as buttons. */
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.how-to-play ol {
+  padding-left: 1.25rem;
+}
+
 .settings {
   margin: var(--space) 0;
   padding-top: var(--space);
