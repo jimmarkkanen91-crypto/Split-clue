@@ -118,6 +118,15 @@ A possible design:
 Open questions: random teams or let players choose, and whether a round should always run to the
 end of the timer, so that every team gets the same time.
 
+### Competing between rooms
+
+Works today without changes: open one big screen per team (a tab or a device each), choose the
+same settings in every room, and compare the final scores. Up to 6 players per room.
+
+Limits: the questions come in a different random order in each room, there is no shared
+scoreboard, and each room moves at its own pace. A small "competition code" that gives every
+room with the same code the same questions in the same order would make it fairer.
+
 ### Other ideas
 
 - Players or teachers write their own quiz packs in the app, with the same validation rules.
