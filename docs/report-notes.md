@@ -26,11 +26,15 @@ project plan, and why. Add to this file as the project goes on.
 
 ## User tests
 
-- **Round 1:** the game worked. One finding: during a game the room code was not shown anywhere,
-  so a player who closed the tab could not get back in. Fixed by showing the room code under
-  "Team" during the game, and by letting an offline player take their place back with the same
-  code and nickname.
+- **Who tested:** both rounds were done by the developer alone, playing as several players in
+  separate browser sessions. No other people took part. This is a deviation from the plan, which
+  said user tests with real people.
+- **Finding:** during a game the room code was not shown anywhere, so a player who closed the tab
+  could not get back in. Fixed by showing the room code under "Team" during the game, and by
+  letting an offline player take their place back with the same code and nickname.
+- **Round 1:** the game worked.
 - **Round 2:** the full flow worked and no new problems came up.
+- **Limitation:** the tests show that the flow works, but not how new players understand it.
 - Tasks used in both rounds: A) create a room and invite others, B) play one round, C) join again
   after closing the tab.
 
@@ -95,7 +99,7 @@ Automated checks (axe) found no problems, but a manual keyboard test did:
   imported into Figma. Design tokens exist as CSS custom properties in `client/src/index.css`.
 - **In the report:** say that the wireframes document the finished layout and were not used to
   plan it. A reflection could cover what planning on paper first might have changed, for example
-  the room code under "Team" during the game, which was only added after a user found that it
+  the room code under "Team" during the game, which was only added after testing showed that it
   was missing.
 
 ## Future work
