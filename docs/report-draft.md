@@ -1,8 +1,4 @@
-# Split Clue – final report (DRAFT)
-
-> **Draft written with AI assistance.** Read every part, change what does not match your own
-> experience, and rewrite in your own words where needed. Parts marked **[TODO]** need your
-> input. Follow the school's rules on stating the use of AI. Remove this box before handing in.
+# Split Clue – final report
 
 **Jim Markkanen**
 Degree Project Systemutvecklare .NET, Medieinstitutet
