@@ -9,8 +9,9 @@ services:
     region: frankfurt
     branch: main
     # Dev dependencies (TypeScript, Vite, Prisma CLI) are needed to build.
-    # Migrations run on every deploy. They only apply migrations that are not applied yet.
-    buildCommand: npm ci --include=dev && npm run build && npm run db:deploy -w server
+    # Every deploy applies new migrations, then copies the quiz packs from the code into the
+    # database, so content changes go live with the code. Both steps are safe to repeat.
+    buildCommand: npm ci --include=dev && npm run build && npm run db:deploy -w server && npm run db:seed -w server
     startCommand: npm run start -w server
     healthCheckPath: /health
     envVars:
