@@ -1,0 +1,79 @@
+// Database schema for Split Clue. Change it, then run `npm run db:migrate` to create a migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model QuizPack {
+  /// Stable id from the quiz content, for example "general".
+  id          String     @id
+  title       String
+  description String     @default("")
+  createdAt   DateTime   @default(now())
+  questions   Question[]
+  games       Game[]
+}
+
+model Question {
+  id           String         @id @default(cuid())
+  /// Id from the quiz content, for example "paris". Never sent to clients, it can reveal the answer.
+  key          String
+  packId       String
+  pack         QuizPack       @relation(fields: [packId], references: [id], onDelete: Cascade)
+  position     Int
+  prompt       String
+  answer       String
+  alternatives String[]
+  fragments    ClueFragment[]
+  rounds       GameRound[]
+
+  @@unique([packId, key])
+}
+
+model ClueFragment {
+  id         Int      @id @default(autoincrement())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position   Int
+  text       String
+
+  @@unique([questionId, position])
+}
+
+model Game {
+  id         Int          @id @default(autoincrement())
+  roomCode   String
+  packId     String
+  pack       QuizPack     @relation(fields: [packId], references: [id])
+  startedAt  DateTime
+  finishedAt DateTime
+  totalScore Int
+  players    GamePlayer[]
+  rounds     GameRound[]
+}
+
+model GamePlayer {
+  id       Int    @id @default(autoincrement())
+  gameId   Int
+  game     Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  /// Only the nickname is stored. There are no accounts and no other personal data.
+  nickname String
+}
+
+model GameRound {
+  id              Int       @id @default(autoincrement())
+  gameId          Int
+  game            Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  /// Null if the question was later removed from the content.
+  questionId      String?
+  question        Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  roundNumber     Int
+  submittedAnswer String?
+  isCorrect       Boolean
+  points          Int
+}

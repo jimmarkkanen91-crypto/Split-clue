@@ -188,10 +188,110 @@ input[aria-invalid='true'] {
   font-weight: 600;
 }
 
+.badge--offline {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.team {
+  margin-top: var(--space);
+}
+
+.room-code--small {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.2em;
+}
+
+.team__list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.team__list li {
+  margin-bottom: 0.25rem;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.prompt {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 var(--space);
+}
+
+.fragments {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+  font-size: 1.15rem;
+}
+
+.fragments li {
+  margin-bottom: 0.5rem;
+}
+
+.timer__value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer__value--low {
+  color: var(--color-error);
+}
+
+.result--correct {
+  color: var(--color-success);
+}
+
+.result--wrong {
+  color: var(--color-error);
+}
+
+.result-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 var(--space);
+}
+
+.result-details dt {
+  font-weight: 600;
+}
+
+.result-details dd {
+  margin: 0;
+}
+
+.final-score {
+  font-size: 1.5rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  margin-bottom: var(--space);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .skip-link {

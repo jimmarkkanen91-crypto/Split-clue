@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RoomState } from '../../../server/src/events';
 import { socket } from '../socket';
+import { useHostAction } from '../useHostAction';
 
 interface Props {
   room: RoomState;
@@ -12,8 +13,10 @@ const MIN_PLAYERS = 2;
 
 export function LobbyView({ room, playerId, onLeave }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const start = useHostAction('game:start');
   const me = room.players.find((player) => player.id === playerId);
-  const readyCount = room.players.filter((player) => player.ready).length;
+  // Offline players count as not ready, the same rule as on the server.
+  const readyCount = room.players.filter((player) => player.ready && player.connected).length;
   const everyoneReady = room.players.length >= MIN_PLAYERS && readyCount === room.players.length;
 
   // Move focus to the lobby when it opens, so keyboard and screen reader users know the view changed.
@@ -29,7 +32,9 @@ export function LobbyView({ room, playerId, onLeave }: Props) {
   if (room.players.length < MIN_PLAYERS) {
     waitingText = `Waiting for more players (at least ${MIN_PLAYERS}).`;
   } else if (everyoneReady) {
-    waitingText = 'Everyone is ready.';
+    waitingText = me?.isHost
+      ? 'Everyone is ready. You can start the game.'
+      : 'Everyone is ready. Waiting for the host to start.';
   } else {
     waitingText = `${readyCount} of ${room.players.length} players ready.`;
   }
@@ -58,11 +63,18 @@ export function LobbyView({ room, playerId, onLeave }: Props) {
               {player.id === playerId && ' (you)'}
               {player.isHost && ' (host)'}
             </span>
-            {/* Ready state uses text and icon, not colour alone. */}
-            <span className={player.ready ? 'badge badge--ready' : 'badge'}>
-              <span aria-hidden="true">{player.ready ? '✔ ' : '○ '}</span>
-              {player.ready ? 'Ready' : 'Not ready'}
-            </span>
+            {/* States use text and icon, not colour alone. */}
+            {player.connected ? (
+              <span className={player.ready ? 'badge badge--ready' : 'badge'}>
+                <span aria-hidden="true">{player.ready ? '✔ ' : '○ '}</span>
+                {player.ready ? 'Ready' : 'Not ready'}
+              </span>
+            ) : (
+              <span className="badge badge--offline">
+                <span aria-hidden="true">⚠ </span>
+                Offline, waiting to reconnect
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -73,10 +85,22 @@ export function LobbyView({ room, playerId, onLeave }: Props) {
         <button type="button" onClick={toggleReady} aria-pressed={me?.ready ?? false}>
           {me?.ready ? 'I am ready' : 'Mark me as ready'}
         </button>
+        {me?.isHost && (
+          <button type="button" onClick={start.run} disabled={!everyoneReady || start.pending}>
+            Start game
+          </button>
+        )}
         <button type="button" className="button-secondary" onClick={onLeave}>
           Leave room
         </button>
       </div>
+
+      {start.errorMessage && (
+        <p className="error" role="alert">
+          <span aria-hidden="true">✖ </span>
+          {start.errorMessage}
+        </p>
+      )}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { ErrorCode, Result, RoomState } from './events.js';
 
 export const MAX_PLAYERS = 6;
+export const MIN_PLAYERS = 2;
 export const CODE_LENGTH = 5;
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 16;
@@ -14,12 +15,14 @@ interface Player {
   id: string;
   nickname: string;
   ready: boolean;
+  connected: boolean;
 }
 
 interface Room {
   code: string;
   hostId: string;
   players: Map<string, Player>;
+  inGame: boolean;
 }
 
 export interface LeaveResult {
@@ -63,8 +66,13 @@ export class RoomManager {
     const nickname = normalizeNickname(rawNickname);
     if (!nickname) return fail('INVALID_NICKNAME');
 
-    const room: Room = { code: this.generateCode(), hostId: playerId, players: new Map() };
-    room.players.set(playerId, { id: playerId, nickname, ready: false });
+    const room: Room = {
+      code: this.generateCode(),
+      hostId: playerId,
+      players: new Map(),
+      inGame: false,
+    };
+    room.players.set(playerId, { id: playerId, nickname, ready: false, connected: true });
 
     this.rooms.set(room.code, room);
     this.roomByPlayer.set(playerId, room.code);
@@ -82,6 +90,8 @@ export class RoomManager {
 
     const room = this.rooms.get(code);
     if (!room) return fail('ROOM_NOT_FOUND');
+    // Joining mid-game would give the new player no fragments, so it waits for the next game.
+    if (room.inGame) return fail('GAME_IN_PROGRESS');
     if (room.players.size >= MAX_PLAYERS) return fail('ROOM_FULL');
 
     const taken = [...room.players.values()].some(
@@ -89,7 +99,7 @@ export class RoomManager {
     );
     if (taken) return fail('NICKNAME_TAKEN');
 
-    room.players.set(playerId, { id: playerId, nickname, ready: false });
+    room.players.set(playerId, { id: playerId, nickname, ready: false, connected: true });
     this.roomByPlayer.set(playerId, code);
     return ok(toState(room));
   }
@@ -120,10 +130,70 @@ export class RoomManager {
     if (typeof ready !== 'boolean') return null;
     const room = this.getRoomOf(playerId);
     const player = room?.players.get(playerId);
-    if (!room || !player) return null;
+    if (!room || !player || room.inGame) return null;
 
     player.ready = ready;
     return toState(room);
+  }
+
+  /** Checks that the player may start a game. Returns the room if so. */
+  checkCanStart(playerId: string): Result<RoomState> {
+    const room = this.getRoomOf(playerId);
+    if (!room) return fail('NOT_IN_ROOM');
+    if (room.hostId !== playerId) return fail('NOT_HOST');
+    if (room.inGame) return fail('GAME_IN_PROGRESS');
+    if (room.players.size < MIN_PLAYERS) return fail('NOT_ENOUGH_PLAYERS');
+    // A player who is offline would get fragments they cannot see, so they count as not ready.
+    const notReady = [...room.players.values()].some(
+      (player) => !player.ready || !player.connected,
+    );
+    if (notReady) return fail('NOT_ALL_READY');
+    return ok(toState(room));
+  }
+
+  /** Marks the room as playing or back in the lobby. Going back to the lobby clears ready. */
+  setInGame(code: string, inGame: boolean): RoomState | null {
+    const room = this.rooms.get(code);
+    if (!room) return null;
+
+    room.inGame = inGame;
+    if (!inGame) {
+      for (const player of room.players.values()) player.ready = false;
+    }
+    return toState(room);
+  }
+
+  /**
+   * Finds an offline player by room code and nickname, so someone who closed the tab can take
+   * their place back. Online players are never matched, so a seat in use cannot be taken over.
+   */
+  findOfflinePlayer(rawCode: unknown, rawNickname: unknown): string | null {
+    const code = normalizeCode(rawCode);
+    const nickname = normalizeNickname(rawNickname);
+    if (!code || !nickname) return null;
+
+    const room = this.rooms.get(code);
+    if (!room) return null;
+
+    const wanted = nickname.toLocaleLowerCase();
+    const match = [...room.players.values()].find(
+      (player) => !player.connected && player.nickname.toLocaleLowerCase() === wanted,
+    );
+    return match?.id ?? null;
+  }
+
+  /** Marks a player as online or offline. Offline players keep their place and nickname. */
+  setConnected(playerId: string, connected: boolean): RoomState | null {
+    const room = this.getRoomOf(playerId);
+    const player = room?.players.get(playerId);
+    if (!room || !player) return null;
+
+    player.connected = connected;
+    return toState(room);
+  }
+
+  isHost(playerId: string): boolean {
+    return this.getRoomOf(playerId)?.hostId === playerId;
   }
 
   getRoomCodeOf(playerId: string): string | undefined {
@@ -155,10 +225,12 @@ function toState(room: Room): RoomState {
   return {
     code: room.code,
     maxPlayers: MAX_PLAYERS,
+    inGame: room.inGame,
     players: [...room.players.values()].map((player) => ({
       id: player.id,
       nickname: player.nickname,
       ready: player.ready,
+      connected: player.connected,
       isHost: player.id === room.hostId,
     })),
   };

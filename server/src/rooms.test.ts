@@ -66,7 +66,9 @@ describe('RoomManager.createRoom', () => {
 
     expect(room.code).toMatch(/^[A-Z2-9]{5}$/);
     expect(room.maxPlayers).toBe(MAX_PLAYERS);
-    expect(room.players).toEqual([{ id: 'p1', nickname: 'Sara', isHost: true, ready: false }]);
+    expect(room.players).toEqual([
+      { id: 'p1', nickname: 'Sara', isHost: true, ready: false, connected: true },
+    ]);
     expect(rooms.roomCount).toBe(1);
   });
 
@@ -189,7 +191,7 @@ describe('RoomManager.leave', () => {
 
     expect(left?.code).toBe(code);
     expect(left?.room?.players).toEqual([
-      { id: 'host', nickname: 'Sara', isHost: true, ready: false },
+      { id: 'host', nickname: 'Sara', isHost: true, ready: false, connected: true },
     ]);
     expect(rooms.getRoomCodeOf('p2')).toBeUndefined();
   });
@@ -256,5 +258,155 @@ describe('RoomManager.setReady', () => {
     const rooms = new RoomManager();
 
     expect(rooms.setReady('nobody', true)).toBeNull();
+  });
+});
+
+describe('RoomManager.checkCanStart', () => {
+  function readyRoom() {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.joinRoom('p2', code, 'Omar');
+    rooms.setReady('host', true);
+    rooms.setReady('p2', true);
+    return { rooms, code };
+  }
+
+  it('allows the host to start when everyone is ready', () => {
+    const { rooms } = readyRoom();
+
+    expect(rooms.checkCanStart('host').ok).toBe(true);
+  });
+
+  it('only allows the host to start', () => {
+    const { rooms } = readyRoom();
+
+    expect(expectError(rooms.checkCanStart('p2'))).toBe('NOT_HOST');
+  });
+
+  it('needs at least two players', () => {
+    const rooms = new RoomManager();
+    rooms.createRoom('host', 'Sara');
+    rooms.setReady('host', true);
+
+    expect(expectError(rooms.checkCanStart('host'))).toBe('NOT_ENOUGH_PLAYERS');
+  });
+
+  it('needs every player to be ready', () => {
+    const { rooms } = readyRoom();
+    rooms.setReady('p2', false);
+
+    expect(expectError(rooms.checkCanStart('host'))).toBe('NOT_ALL_READY');
+  });
+
+  it('cannot start a second game while one is running', () => {
+    const { rooms, code } = readyRoom();
+    rooms.setInGame(code, true);
+
+    expect(expectError(rooms.checkCanStart('host'))).toBe('GAME_IN_PROGRESS');
+  });
+
+  it('fails for a player who is not in a room', () => {
+    expect(expectError(new RoomManager().checkCanStart('nobody'))).toBe('NOT_IN_ROOM');
+  });
+});
+
+describe('RoomManager.setInGame', () => {
+  it('blocks new players and ready changes while a game is running', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+
+    expect(rooms.setInGame(code, true)?.inGame).toBe(true);
+    expect(expectError(rooms.joinRoom('p2', code, 'Omar'))).toBe('GAME_IN_PROGRESS');
+    expect(rooms.setReady('host', true)).toBeNull();
+  });
+
+  it('clears ready for everyone when the room goes back to the lobby', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.setReady('host', true);
+    rooms.setInGame(code, true);
+
+    const room = rooms.setInGame(code, false);
+
+    expect(room?.inGame).toBe(false);
+    expect(room?.players[0].ready).toBe(false);
+  });
+
+  it('returns null for an unknown room', () => {
+    expect(new RoomManager().setInGame('ZZZZZ', true)).toBeNull();
+  });
+});
+
+describe('RoomManager.setConnected', () => {
+  it('marks a player offline but keeps their place and nickname', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.joinRoom('p2', code, 'Omar');
+
+    const room = rooms.setConnected('p2', false);
+
+    expect(room?.players.map((p) => [p.nickname, p.connected])).toEqual([
+      ['Sara', true],
+      ['Omar', false],
+    ]);
+    expect(expectError(rooms.joinRoom('p3', code, 'Omar'))).toBe('NICKNAME_TAKEN');
+  });
+
+  it('blocks the start while a ready player is offline', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.joinRoom('p2', code, 'Omar');
+    rooms.setReady('host', true);
+    rooms.setReady('p2', true);
+
+    rooms.setConnected('p2', false);
+    expect(expectError(rooms.checkCanStart('host'))).toBe('NOT_ALL_READY');
+
+    rooms.setConnected('p2', true);
+    expect(rooms.checkCanStart('host').ok).toBe(true);
+  });
+
+  it('returns null for a player who is not in a room', () => {
+    expect(new RoomManager().setConnected('nobody', false)).toBeNull();
+  });
+});
+
+describe('RoomManager.findOfflinePlayer', () => {
+  function roomWithOfflineOmar() {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.joinRoom('p2', code, 'Omar');
+    rooms.setConnected('p2', false);
+    return { rooms, code };
+  }
+
+  it('finds an offline player by code and nickname, ignoring case', () => {
+    const { rooms, code } = roomWithOfflineOmar();
+
+    expect(rooms.findOfflinePlayer(code.toLowerCase(), '  oMAR ')).toBe('p2');
+  });
+
+  it('never matches a player who is online, so a seat in use cannot be taken', () => {
+    const { rooms, code } = roomWithOfflineOmar();
+
+    expect(rooms.findOfflinePlayer(code, 'Sara')).toBeNull();
+  });
+
+  it('works while a game is running', () => {
+    const { rooms, code } = roomWithOfflineOmar();
+    rooms.setInGame(code, true);
+
+    expect(rooms.findOfflinePlayer(code, 'Omar')).toBe('p2');
+  });
+
+  it.each([
+    ['an unknown code', 'ZZZZZ', 'Omar'],
+    ['an unknown nickname', null, 'Linnea'],
+    ['an invalid nickname', null, '<b>'],
+    ['an invalid code', 'abc', 'Omar'],
+  ])('returns null for %s', (_label, codeOverride, nickname) => {
+    const { rooms, code } = roomWithOfflineOmar();
+
+    expect(rooms.findOfflinePlayer(codeOverride ?? code, nickname)).toBeNull();
   });
 });

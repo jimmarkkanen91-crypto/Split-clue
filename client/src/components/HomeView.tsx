@@ -1,16 +1,20 @@
 import { useRef, useState, type FormEvent } from 'react';
-import type { JoinedRoom, Result } from '../../../server/src/events';
+import type { Result, ResumedSession } from '../../../server/src/events';
 import { socket } from '../socket';
-import { CODE_LENGTH, NICKNAME_MAX, NICKNAME_MIN, errorField, errorMessages } from '../errors';
-
-type ErrorKey = keyof typeof errorMessages;
+import {
+  ACK_TIMEOUT_MS,
+  CODE_LENGTH,
+  NICKNAME_MAX,
+  NICKNAME_MIN,
+  errorField,
+  errorMessages,
+  type ErrorKey,
+} from '../errors';
 
 interface Props {
   connected: boolean;
-  onJoined: (joined: JoinedRoom) => void;
+  onJoined: (joined: ResumedSession) => void;
 }
-
-const ACK_TIMEOUT_MS = 5000;
 
 export function HomeView({ connected, onJoined }: Props) {
   const [nickname, setNickname] = useState('');
@@ -41,7 +45,7 @@ export function HomeView({ connected, onJoined }: Props) {
     return true;
   }
 
-  function handleResult(timedOut: Error | null, result: Result<JoinedRoom>) {
+  function handleResult(timedOut: Error | null, result: Result<ResumedSession>) {
     setPending(false);
     if (timedOut) return showError('TIMEOUT');
     if (!result.ok) return showError(result.error);
@@ -120,7 +124,8 @@ export function HomeView({ connected, onJoined }: Props) {
             aria-describedby={codeError ? 'code-hint code-error' : 'code-hint'}
           />
           <p id="code-hint" className="hint">
-            {CODE_LENGTH} characters, shown on the host&apos;s screen.
+            {CODE_LENGTH} characters, shown on the screen of every player in the room. Lost your
+            connection? Use the same code and nickname within 60 seconds to get your place back.
           </p>
           {codeError && (
             <p id="code-error" className="error" role="alert">
