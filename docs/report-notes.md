@@ -98,6 +98,31 @@ Automated checks (axe) found no problems, but a manual keyboard test did:
   the room code under "Team" during the game, which was only added after a user found that it
   was missing.
 
+## Future work
+
+### Several teams in a big screen room
+
+Suggested after a user test of big screen mode: a whole class does not fit in one team of six.
+Left out on purpose, because it changes the game engine from one team per room to several, which
+is about a week of work and would have taken time from testing and the report.
+
+A possible design:
+
+- Only in big screen rooms. The screen chooses 2–4 teams. Up to 24 players, at least 2 per team.
+- Teams are drawn at random and evenly when the game starts, and shown in the lobby.
+- Every team gets the same question, with the clues split inside each team.
+- The round ends when every team has answered or the time is up. Teams do not see each other's
+  answers until then.
+- Points per team. The screen shows every team's answer, a scoreboard and a winning team.
+
+Open questions: random teams or let players choose, and whether a round should always run to the
+end of the timer, so that every team gets the same time.
+
+### Other ideas
+
+- Players or teachers write their own quiz packs in the app, with the same validation rules.
+- An "impostor" mode where one player gets a false clue and the team votes on who it was.
+
 ## Known limitations (worth discussing in the report)
 
 - **Rooms live in memory.** A server restart or a deploy ends all running games. Saved results
