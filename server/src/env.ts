@@ -1,8 +1,13 @@
-/** Loads server/.env in development. In production the hosting provider sets the variables. */
+// Local env files in development. In production the hosting provider sets the variables.
+// `neon init` writes .env.local. Values already set in the environment always win.
+const ENV_FILES = ['.env.local', '.env'];
+
 export function loadEnv(): void {
-  try {
-    process.loadEnvFile('.env');
-  } catch {
-    // No .env file: use the real environment variables.
+  for (const file of ENV_FILES) {
+    try {
+      process.loadEnvFile(file);
+    } catch {
+      // File does not exist: skip it.
+    }
   }
 }

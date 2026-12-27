@@ -17,7 +17,28 @@ export type ErrorCode =
   | 'WRONG_PHASE'
   | 'INVALID_ANSWER'
   | 'TIME_UP'
-  | 'SESSION_EXPIRED';
+  | 'SESSION_EXPIRED'
+  | 'INVALID_SETTINGS';
+
+/** The choices the host can pick from. The server rejects anything else. */
+export const ROUND_CHOICES = [3, 5, 7, 10] as const;
+/** Seconds per round. null in GameSettings means no timer. */
+export const SECONDS_CHOICES = [30, 60, 90, 120] as const;
+
+export interface GameSettings {
+  packId: string;
+  rounds: number;
+  /** null turns the timer off, so teams can take the time they need. */
+  roundSeconds: number | null;
+}
+
+/** Public facts about a quiz pack. Never contains questions, answers or fragments. */
+export interface QuizPackSummary {
+  id: string;
+  title: string;
+  description: string;
+  questionCount: number;
+}
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ErrorCode };
 
@@ -35,6 +56,7 @@ export interface RoomState {
   players: PlayerState[];
   maxPlayers: number;
   inGame: boolean;
+  settings: GameSettings;
 }
 
 export interface JoinedRoom {
@@ -105,6 +127,8 @@ export interface ClientToServerEvents {
   'session:resume': (payload: { token: string }, ack: Ack<ResumedSession>) => void;
   'room:leave': () => void;
   'player:ready': (payload: { ready: boolean }) => void;
+  /** Host only, in the lobby. Send only the fields that change. */
+  'room:settings': (payload: Partial<GameSettings>, ack: Ack<null>) => void;
   'game:start': (ack: Ack<null>) => void;
   'game:answer': (payload: { answer: string }, ack: Ack<null>) => void;
   'game:next': (ack: Ack<null>) => void;

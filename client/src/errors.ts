@@ -25,6 +25,7 @@ export const errorMessages: Record<ErrorKey, string> = {
   INVALID_ANSWER: `Write an answer (at most ${ANSWER_MAX_LENGTH} characters).`,
   TIME_UP: 'Time ran out before the answer arrived.',
   SESSION_EXPIRED: 'Your place in the room has expired. Join again with the room code.',
+  INVALID_SETTINGS: 'That setting is not allowed. The settings were not changed.',
   TIMEOUT: 'The server did not answer. Try again.',
   OFFLINE: 'Not connected to the server. Wait a moment and try again.',
 };

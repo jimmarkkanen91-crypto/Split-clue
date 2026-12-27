@@ -9,7 +9,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['server/**/*.ts'],
+    files: ['server/**/*.{ts,mjs}'],
     languageOptions: { globals: globals.node },
   },
   {

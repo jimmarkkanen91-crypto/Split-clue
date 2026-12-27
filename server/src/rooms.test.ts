@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Result, RoomState } from './events.js';
 import { MAX_PLAYERS, RoomManager, normalizeCode, normalizeNickname } from './rooms.js';
+import { DEFAULT_SETTINGS } from './settings.js';
 
 /** Unwraps a successful result, failing the test with the error code otherwise. */
 function expectOk(result: Result<RoomState>): RoomState {
@@ -368,6 +369,73 @@ describe('RoomManager.setConnected', () => {
 
   it('returns null for a player who is not in a room', () => {
     expect(new RoomManager().setConnected('nobody', false)).toBeNull();
+  });
+});
+
+describe('RoomManager settings', () => {
+  const custom = { packId: 'science', rounds: 3, roundSeconds: null };
+
+  it('gives a new room the default settings', () => {
+    const rooms = new RoomManager();
+
+    const room = expectOk(rooms.createRoom('host', 'Sara'));
+
+    expect(room.settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('lets the host change the settings and shares them in the room state', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.joinRoom('p2', code, 'Omar');
+
+    const room = expectOk(rooms.setSettings('host', custom));
+
+    expect(room.settings).toEqual(custom);
+    expect(rooms.getSettings('p2')).toEqual(custom);
+  });
+
+  it('only lets the host change the settings', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.joinRoom('p2', code, 'Omar');
+
+    expect(expectError(rooms.setSettings('p2', custom))).toBe('NOT_HOST');
+    expect(rooms.getSettings('host')).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('does not change settings during a game', () => {
+    const rooms = new RoomManager();
+    const { code } = expectOk(rooms.createRoom('host', 'Sara'));
+    rooms.setInGame(code, true);
+
+    expect(expectError(rooms.setSettings('host', custom))).toBe('GAME_IN_PROGRESS');
+  });
+
+  it('keeps settings separate per room', () => {
+    const rooms = new RoomManager();
+    rooms.createRoom('a', 'Sara');
+    rooms.createRoom('b', 'Omar');
+
+    rooms.setSettings('a', custom);
+
+    expect(rooms.getSettings('b')).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('returns a copy, so callers cannot change the room by accident', () => {
+    const rooms = new RoomManager();
+    rooms.createRoom('host', 'Sara');
+
+    const settings = rooms.getSettings('host')!;
+    settings.rounds = 99;
+
+    expect(rooms.getSettings('host')?.rounds).toBe(DEFAULT_SETTINGS.rounds);
+  });
+
+  it('fails for a player who is not in a room', () => {
+    const rooms = new RoomManager();
+
+    expect(rooms.getSettings('nobody')).toBeNull();
+    expect(expectError(rooms.setSettings('nobody', custom))).toBe('NOT_IN_ROOM');
   });
 });
 

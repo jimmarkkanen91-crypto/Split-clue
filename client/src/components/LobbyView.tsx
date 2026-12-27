@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { RoomState } from '../../../server/src/events';
 import { socket } from '../socket';
 import { useHostAction } from '../useHostAction';
+import { SettingsPanel } from './SettingsPanel';
 
 interface Props {
   room: RoomState;
@@ -78,6 +79,8 @@ export function LobbyView({ room, playerId, onLeave }: Props) {
           </li>
         ))}
       </ul>
+
+      <SettingsPanel settings={room.settings} isHost={me?.isHost ?? false} />
 
       <p role="status">{waitingText}</p>
 

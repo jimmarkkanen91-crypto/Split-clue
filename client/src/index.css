@@ -197,6 +197,24 @@ input[aria-invalid='true'] {
   margin-top: var(--space);
 }
 
+.settings {
+  margin: var(--space) 0;
+  padding-top: var(--space);
+  border-top: 1px solid var(--color-border);
+}
+
+select {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  margin-bottom: 0.25rem;
+}
+
 .room-code--small {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 1.25rem;

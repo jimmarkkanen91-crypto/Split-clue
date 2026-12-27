@@ -14,12 +14,11 @@ import type { QuizRepository } from './quiz/repository.js';
 import type { QuizPack } from './quiz/types.js';
 import type { RoomManager } from './rooms.js';
 import { SessionStore } from './sessions.js';
+import { parseSettings } from './settings.js';
 
 type IO = Server<ClientToServerEvents, ServerToClientEvents>;
 type ClientSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 
-/** The pack used until host settings let the host choose. */
-const DEFAULT_PACK_ID = 'general';
 /** Extra time so an answer sent in the last moment still reaches the server. */
 const TIMER_GRACE_MS = 250;
 /** How long a player who lost the connection keeps their place before they are removed. */
@@ -241,6 +240,32 @@ export function registerSocketHandlers(
       if (room) io.to(room.code).emit('room:state', room);
     });
 
+    socket.on('room:settings', async (payload, ack) => {
+      if (typeof ack !== 'function') return;
+      const playerId = playerOf();
+      if (!playerId) return ack(fail('NOT_IN_ROOM'));
+      if (!rooms.isHost(playerId)) return ack(fail('NOT_HOST'));
+
+      let packIds: Set<string>;
+      try {
+        packIds = new Set((await quizzes.listPacks()).map((pack) => pack.id));
+      } catch (error) {
+        console.error('Could not list quiz packs', error);
+        return ack(fail('PACK_NOT_FOUND'));
+      }
+
+      // Read the current settings after the await, so a change in the meantime is not lost.
+      const current = rooms.getSettings(playerId);
+      if (!current) return ack(fail('NOT_IN_ROOM'));
+      const settings = parseSettings(payload, current, packIds);
+      if (!settings) return ack(fail('INVALID_SETTINGS'));
+
+      const result = rooms.setSettings(playerId, settings);
+      if (!result.ok) return ack(result);
+      ack(done);
+      io.to(result.data.code).emit('room:state', result.data);
+    });
+
     socket.on('game:start', async (ack) => {
       if (typeof ack !== 'function') return;
       const playerId = playerOf();
@@ -251,19 +276,24 @@ export function registerSocketHandlers(
 
       let pack: QuizPack | null = null;
       try {
-        pack = await quizzes.getPack(DEFAULT_PACK_ID);
+        pack = await quizzes.getPack(check.data.settings.packId);
       } catch (error) {
         console.error('Could not load the quiz pack', error);
       }
       if (!pack) return ack(fail('PACK_NOT_FOUND'));
 
-      // Check again after the await: someone may have started, left or changed ready meanwhile.
+      // Check again after the await: someone may have started, left, changed ready or
+      // changed the settings meanwhile.
       const recheck = rooms.checkCanStart(playerId);
       if (!recheck.ok) return ack(recheck);
       const room = recheck.data;
       if (games.has(room.code)) return ack(fail('GAME_IN_PROGRESS'));
+      if (room.settings.packId !== pack.id) return ack(fail('INVALID_SETTINGS'));
 
-      const game = new Game(pack, room.players, Date.now());
+      const game = new Game(pack, room.players, Date.now(), {
+        rounds: room.settings.rounds,
+        roundSeconds: room.settings.roundSeconds,
+      });
       games.set(room.code, game);
 
       const updatedRoom = rooms.setInGame(room.code, true);

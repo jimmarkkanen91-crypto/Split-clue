@@ -1,12 +1,9 @@
+import type { QuizPackSummary } from '../events.js';
 import type { QuizPack } from './types.js';
 import { validatePack } from './validation.js';
 
-export interface QuizPackSummary {
-  id: string;
-  title: string;
-  description: string;
-  questionCount: number;
-}
+// Defined in events.ts because the client uses it too.
+export type { QuizPackSummary };
 
 /**
  * Where quiz content comes from. Async on purpose, so the in-memory version can be

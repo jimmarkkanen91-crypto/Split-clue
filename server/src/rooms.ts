@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
-import type { ErrorCode, Result, RoomState } from './events.js';
+import type { ErrorCode, GameSettings, Result, RoomState } from './events.js';
+import { DEFAULT_SETTINGS } from './settings.js';
 
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 2;
@@ -23,6 +24,7 @@ interface Room {
   hostId: string;
   players: Map<string, Player>;
   inGame: boolean;
+  settings: GameSettings;
 }
 
 export interface LeaveResult {
@@ -71,6 +73,7 @@ export class RoomManager {
       hostId: playerId,
       players: new Map(),
       inGame: false,
+      settings: { ...DEFAULT_SETTINGS },
     };
     room.players.set(playerId, { id: playerId, nickname, ready: false, connected: true });
 
@@ -192,6 +195,22 @@ export class RoomManager {
     return toState(room);
   }
 
+  getSettings(playerId: string): GameSettings | null {
+    const room = this.getRoomOf(playerId);
+    return room ? { ...room.settings } : null;
+  }
+
+  /** Host only, and only in the lobby. The settings must already be validated. */
+  setSettings(playerId: string, settings: GameSettings): Result<RoomState> {
+    const room = this.getRoomOf(playerId);
+    if (!room) return fail('NOT_IN_ROOM');
+    if (room.hostId !== playerId) return fail('NOT_HOST');
+    if (room.inGame) return fail('GAME_IN_PROGRESS');
+
+    room.settings = { ...settings };
+    return ok(toState(room));
+  }
+
   isHost(playerId: string): boolean {
     return this.getRoomOf(playerId)?.hostId === playerId;
   }
@@ -226,6 +245,7 @@ function toState(room: Room): RoomState {
     code: room.code,
     maxPlayers: MAX_PLAYERS,
     inGame: room.inGame,
+    settings: { ...room.settings },
     players: [...room.players.values()].map((player) => ({
       id: player.id,
       nickname: player.nickname,
