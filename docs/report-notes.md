@@ -57,6 +57,17 @@ Automated checks (axe) found no problems, but a manual keyboard test did:
 - `npm audit fix --force` was **not** used, because it installs those major versions without
   review.
 
+## Wireframes: drawn after the build
+
+- **Plan:** "Wireframes and design tokens in Figma" in sprint 1, before building the views.
+- **Done:** the views were designed directly in code. Low-fidelity wireframes of the five main
+  views were drawn afterwards as SVG files in [`docs/wireframes/`](wireframes/), and can be
+  imported into Figma. Design tokens exist as CSS custom properties in `client/src/index.css`.
+- **In the report:** say that the wireframes document the finished layout and were not used to
+  plan it. A reflection could cover what planning on paper first might have changed, for example
+  the room code under "Team" during the game, which was only added after a user found that it
+  was missing.
+
 ## Known limitations (worth discussing in the report)
 
 - **Rooms live in memory.** A server restart or a deploy ends all running games. Saved results

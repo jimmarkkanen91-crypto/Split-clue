@@ -108,6 +108,7 @@ with `npx playwright install chromium`.
 - [User guide](docs/user-guide.md): how to host and play, and what to do if something goes wrong.
 - [Real-time events](docs/events.md): every Socket.IO event, who may send it and the error codes.
 - [Report notes](docs/report-notes.md): deviations from the project plan and known limitations.
+- [Wireframes](docs/wireframes/README.md): low-fidelity sketches of the five main views.
 
 ## Planning
 
