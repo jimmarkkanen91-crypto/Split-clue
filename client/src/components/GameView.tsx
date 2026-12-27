@@ -233,9 +233,12 @@ function FinalView({ game, isHost, onLeave }: Props) {
         Your team got {correctCount} of {game.history.length} right.
       </p>
 
-      <div className="table-wrapper">
+      {/* On narrow screens the table scrolls sideways. tabIndex lets keyboard users focus the
+          region and scroll it with the arrow keys (WCAG 2.1.1). */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="history-caption">
         <table>
-          <caption>Round by round</caption>
+          <caption id="history-caption">Round by round</caption>
           <thead>
             <tr>
               <th scope="col">Round</th>

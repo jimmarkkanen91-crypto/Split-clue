@@ -1,5 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test';
 
 /** WCAG 2.2 level A and AA, the target in the project plan. */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -18,9 +24,29 @@ export interface Player {
   page: Page;
 }
 
+/** The narrowest screen WCAG reflow asks for, the same as 1280 px at 400% zoom. */
+export const SMALL_PHONE: BrowserContextOptions = {
+  viewport: { width: 320, height: 640 },
+  isMobile: true,
+  hasTouch: true,
+  deviceScaleFactor: 2,
+};
+
+/** Fails if the page is wider than the screen, so the user would have to scroll sideways. */
+export async function expectNoSidewaysScroll(page: Page, view: string) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth, `${view} is wider than the screen`).toBeLessThanOrEqual(clientWidth);
+}
+
 /** A separate browser context is like a separate device: own tab, own session storage. */
-export async function openPlayer(browser: Browser): Promise<Player> {
-  const context = await browser.newContext();
+export async function openPlayer(
+  browser: Browser,
+  options: BrowserContextOptions = {},
+): Promise<Player> {
+  const context = await browser.newContext(options);
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.locator('.status--connected')).toBeVisible();

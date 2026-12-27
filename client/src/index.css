@@ -270,9 +270,21 @@ select {
   color: var(--color-error);
 }
 
+/* Text typed by players can be one long word. Let it break anywhere instead of making the page
+   wider than the screen (WCAG 1.4.10 Reflow). */
+.result-details dd,
+td,
+.prompt,
+.player__name,
+.team__list li,
+.fragments li {
+  overflow-wrap: anywhere;
+}
+
 .result-details {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  /* minmax(0, ...) lets the column shrink below the width of its longest word. */
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.25rem 1rem;
   margin: 0 0 var(--space);
 }
