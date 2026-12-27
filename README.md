@@ -3,6 +3,9 @@
 A real-time co-operative quiz where every player sees only part of the clue.
 Degree project, Systemutvecklare .NET, Medieinstitutet.
 
+**Live:** https://split-clue.onrender.com (the first visit after a quiet period can take about a
+minute while the free server starts).
+
 ## Structure
 
 ```
