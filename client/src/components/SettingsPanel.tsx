@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ROUND_CHOICES,
   SECONDS_CHOICES,
@@ -47,22 +47,38 @@ function usePacks() {
 export function SettingsPanel({ settings, isHost }: Props) {
   const { packs, failed } = usePacks();
   const [error, setError] = useState<ErrorKey | null>(null);
-  const [pending, setPending] = useState(false);
+  // The host's choice is shown at once, before the server confirms it. The selects are never
+  // disabled while waiting: a disabled element loses focus, so a keyboard user could only step
+  // one option with the arrow keys before focus jumped away.
+  const [draft, setDraft] = useState(settings);
+  const inFlight = useRef(0);
+  const latest = useRef(settings);
 
-  const pack = packs?.find((candidate) => candidate.id === settings.packId);
-  const packTitle = pack?.title ?? settings.packId;
+  // Follow the server's settings, unless the host is in the middle of changing them.
+  useEffect(() => {
+    latest.current = settings;
+    if (inFlight.current === 0) setDraft(settings);
+  }, [settings]);
+
+  const shown = isHost ? draft : settings;
+  const pack = packs?.find((candidate) => candidate.id === shown.packId);
+  const packTitle = pack?.title ?? shown.packId;
   // The game never has more rounds than the pack has questions.
-  const effectiveRounds = pack ? Math.min(settings.rounds, pack.questionCount) : settings.rounds;
+  const effectiveRounds = pack ? Math.min(shown.rounds, pack.questionCount) : shown.rounds;
 
   function update(change: Partial<GameSettings>) {
     setError(null);
-    setPending(true);
+    setDraft((current) => ({ ...current, ...change }));
+    inFlight.current += 1;
     socket
       .timeout(ACK_TIMEOUT_MS)
       .emit('room:settings', change, (timedOut: Error | null, result: Result<null>) => {
-        setPending(false);
-        if (timedOut) return setError('TIMEOUT');
-        if (!result.ok) setError(result.error);
+        inFlight.current -= 1;
+        if (timedOut) setError('TIMEOUT');
+        else if (!result.ok) setError(result.error);
+        else return;
+        // Go back to what the server has, so the screen never shows a setting that is not used.
+        if (inFlight.current === 0) setDraft(latest.current);
       });
   }
 
@@ -77,7 +93,7 @@ export function SettingsPanel({ settings, isHost }: Props) {
           <dt>Rounds</dt>
           <dd>{effectiveRounds}</dd>
           <dt>Time per round</dt>
-          <dd>{formatSeconds(settings.roundSeconds)}</dd>
+          <dd>{formatSeconds(shown.roundSeconds)}</dd>
         </dl>
         <p className="hint">Only the host can change the settings.</p>
       </section>
@@ -92,13 +108,13 @@ export function SettingsPanel({ settings, isHost }: Props) {
         <label htmlFor="setting-pack">Quiz pack</label>
         <select
           id="setting-pack"
-          value={settings.packId}
-          disabled={pending || !packs || packs.length === 0}
+          value={shown.packId}
+          disabled={!packs || packs.length === 0}
           onChange={(e) => update({ packId: e.target.value })}
           aria-describedby="setting-pack-hint"
         >
           {/* Keeps the current value visible while the list is loading or failed. */}
-          {!pack && <option value={settings.packId}>{packTitle}</option>}
+          {!pack && <option value={shown.packId}>{packTitle}</option>}
           {packs?.map((candidate) => (
             <option key={candidate.id} value={candidate.id}>
               {candidate.title} ({candidate.questionCount} questions)
@@ -116,8 +132,7 @@ export function SettingsPanel({ settings, isHost }: Props) {
         <label htmlFor="setting-rounds">Rounds</label>
         <select
           id="setting-rounds"
-          value={settings.rounds}
-          disabled={pending}
+          value={shown.rounds}
           onChange={(e) => update({ rounds: Number(e.target.value) })}
           aria-describedby="setting-rounds-hint"
         >
@@ -142,8 +157,7 @@ export function SettingsPanel({ settings, isHost }: Props) {
         <label htmlFor="setting-time">Time per round</label>
         <select
           id="setting-time"
-          value={settings.roundSeconds ?? NO_TIMER}
-          disabled={pending}
+          value={shown.roundSeconds ?? NO_TIMER}
           onChange={(e) =>
             update({ roundSeconds: e.target.value === NO_TIMER ? null : Number(e.target.value) })
           }

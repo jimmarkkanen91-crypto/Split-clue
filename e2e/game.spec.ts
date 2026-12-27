@@ -106,6 +106,30 @@ test('joining with an unknown room code shows an error next to the field', async
   await context.close();
 });
 
+test('the host can step through a setting with the arrow keys', async ({ browser }) => {
+  const host = await openPlayer(browser);
+  const guest = await openPlayer(browser);
+  const code = await createRoom(host.page, 'Sara');
+  await joinRoom(guest.page, code, 'Omar');
+
+  const rounds = host.page.getByLabel('Rounds');
+  await expect(rounds).toHaveValue('5');
+  await rounds.focus();
+
+  // Each arrow press changes the value. Focus must stay, or a keyboard user can only take one step.
+  await host.page.keyboard.press('ArrowDown');
+  await expect(rounds).toHaveValue('7');
+  await expect(rounds).toBeFocused();
+  await host.page.keyboard.press('ArrowDown');
+  await expect(rounds).toHaveValue('10');
+  await expect(rounds).toBeFocused();
+
+  // The server accepted both steps and shared them with the other player.
+  await expect(guest.page.locator('.settings dd').nth(1)).toHaveText('10');
+
+  await Promise.all([host.context.close(), guest.context.close()]);
+});
+
 test('the skip link is the first thing reached with the keyboard', async ({ browser }) => {
   const { context, page } = await openPlayer(browser);
 

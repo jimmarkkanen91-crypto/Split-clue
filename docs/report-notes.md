@@ -24,6 +24,21 @@ project plan, and why. Add to this file as the project goes on.
   visit after that takes about a minute, and open rooms are lost because they live in memory.
   Static files are served by Node instead of a CDN, which is fine at this scale.
 
+## Accessibility findings from manual testing
+
+Automated checks (axe) found no problems, but a manual keyboard test did:
+
+- **Problem:** in the lobby, the host could only change "Rounds" or "Time per round" one step
+  with the arrow keys. After one press, focus left the list.
+- **Cause:** each change is sent to the server, and the list was disabled while waiting for the
+  answer. A disabled element loses keyboard focus.
+- **Fix:** the lists are never disabled. The new choice is shown at once, and goes back to the
+  server's value only if the server rejects it.
+- **Test:** an end-to-end test now presses the down arrow twice and checks that focus stays and
+  that both steps reach the other player. It failed on the old code and passes on the new.
+- **Lesson:** axe checks markup and contrast, but cannot tell how focus behaves while you use the
+  page. Manual keyboard testing is still needed.
+
 ## Dependency security (npm audit)
 
 - **Before:** 23 known vulnerabilities (3 critical, 7 high, 11 moderate, 2 low).
