@@ -84,19 +84,24 @@ about a minute, and rooms that were open are gone, because they live in memory.
 
 ## Scripts
 
-| Script               | Description                                         |
-| -------------------- | --------------------------------------------------- |
-| `npm run dev:server` | Start the server with auto-reload                   |
-| `npm run dev:client` | Start the Vite dev server                           |
-| `npm run build`      | Type-check and build both client and server         |
-| `npm run lint`       | Run ESLint (including jsx-a11y accessibility rules) |
-| `npm test`           | Run unit tests (Vitest)                             |
-| `npm run format`     | Format all files with Prettier                      |
-| `npm run db:migrate` | Create or update the database tables                |
-| `npm run db:seed`    | Load the quiz packs into the database               |
-| `npm run db:studio`  | Browse the database in the browser                  |
+| Script               | Description                                          |
+| -------------------- | ---------------------------------------------------- |
+| `npm run dev:server` | Start the server with auto-reload                    |
+| `npm run dev:client` | Start the Vite dev server                            |
+| `npm run build`      | Type-check and build both client and server          |
+| `npm run lint`       | Run ESLint (including jsx-a11y accessibility rules)  |
+| `npm test`           | Run unit tests (Vitest)                              |
+| `npm run test:e2e`   | End-to-end and axe tests (run `npm run build` first) |
+| `npm run format`     | Format all files with Prettier                       |
+| `npm run db:migrate` | Create or update the database tables                 |
+| `npm run db:seed`    | Load the quiz packs into the database                |
+| `npm run db:studio`  | Browse the database in the browser                   |
 
-CI (GitHub Actions) runs lint, tests, build and a formatting check on every push to `main`.
+CI (GitHub Actions) runs lint, unit tests, build, a formatting check and the end-to-end tests on
+every push to `main`. The end-to-end tests (Playwright) play a whole game with three browsers
+against the built app and check every view with axe for WCAG 2.2 AA problems. They always use the
+built-in quiz packs and never the real database. Before the first local run, install the browser
+with `npx playwright install chromium`.
 
 ## Planning
 

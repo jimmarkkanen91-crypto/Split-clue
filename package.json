@@ -11,6 +11,7 @@
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w server && npm run build -w client",
     "test": "npm run test -w server",
+    "test:e2e": "playwright test",
     "postinstall": "npm run db:generate -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:seed": "npm run db:seed -w server",
@@ -20,7 +21,9 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.10.1",
     "@eslint/js": "9.14.0",
+    "@playwright/test": "1.49.1",
     "eslint": "9.14.0",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "5.0.0",

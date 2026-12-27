@@ -31,3 +31,18 @@ jobs:
 
       - name: Check formatting
         run: npm run format:check
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # Plays whole games with three browsers against the built app and runs axe on every view.
+      - name: End-to-end and accessibility tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
